@@ -182,6 +182,11 @@ export class TaskManager {
     this.listeners = [];
   }
 
+  openTaskWebsite(taskID: string): void {
+    const task = this.find(taskID);
+    if (task) this.session.openForTask(task.sourceURL);
+  }
+
   openAccount() {
     const client = this.options.getClient();
     return this.session.openAccount(client.baseURL);
@@ -465,11 +470,76 @@ export class TaskManager {
       } else if (status.kind === "idle") {
         throw new Error("服务端未返回已提交的任务，请在网站确认任务状态后重试");
       } else {
-        this.session.closeTaskLogin();
         await this.finish(taskID, client, kind, remoteID, metadata);
         return;
       }
 
+      await Zotero.Promise.delay(this.pollIntervalMilliseconds());
+    }
+  }
+
+  private async waitForFiles(
+    taskID: string,
+    client: HjfyClient,
+    kind: "arxiv" | "file",
+    remoteID: string,
+  ) {
+    const current = this.find(taskID);
+    if (!current || isTerminalTask(current.status)) return;
+    await this.transition(taskID, current.status, current.detail, {
+      stage: "download",
+    });
+    const started = Date.now();
+    let opened = false;
+    let networkErrors = 0;
+    while (this.alive) {
+      const task = this.find(taskID);
+      if (!task || isTerminalTask(task.status)) return;
+      if (Date.now() - started > 30 * 60_000) {
+        throw new Error("等待解锁超过 30 分钟，解锁后可点击重试继续下载");
+      }
+      try {
+        const files = await client.getFiles(remoteID, kind);
+        if (
+          !this.alive ||
+          isTerminalTask(this.find(taskID)?.status || "stopped")
+        )
+          return;
+        this.session.closeTaskLogin();
+        return files;
+      } catch (error) {
+        if (
+          !this.alive ||
+          isTerminalTask(this.find(taskID)?.status || "stopped")
+        )
+          return;
+        if (!(error instanceof HjfyError)) throw error;
+        if (error.code === "unlock-required") {
+          networkErrors = 0;
+          await this.transition(
+            taskID,
+            "waiting-unlock",
+            "请在网站确认解锁全文，完成后将自动下载译文",
+            { error: undefined, stage: "download" },
+          );
+          if (!opened) {
+            this.openTaskWebsite(taskID);
+            opened = true;
+          }
+        } else if (
+          opened &&
+          error.code === "remote-error" &&
+          ++networkErrors < 3
+        ) {
+          await this.transition(
+            taskID,
+            "waiting-unlock",
+            "暂时无法检查解锁状态，正在重试",
+          );
+        } else {
+          throw error;
+        }
+      }
       await Zotero.Promise.delay(this.pollIntervalMilliseconds());
     }
   }
@@ -481,6 +551,8 @@ export class TaskManager {
     remoteID: string,
     metadata?: ReturnType<typeof parseArxivAtom>,
   ): Promise<void> {
+    const files = await this.waitForFiles(taskID, client, kind, remoteID);
+    if (!files) return;
     let task = await this.transition(
       taskID,
       "downloading",
@@ -488,7 +560,6 @@ export class TaskManager {
       { stage: "download" },
     );
     if (!task) return;
-    const files = await client.getFiles(remoteID, kind);
     const bytes = await client.downloadTranslatedPDF(files.translatedURL);
     if (!this.alive || isTerminalTask(this.find(taskID)?.status || "stopped"))
       return;

@@ -1,5 +1,6 @@
 export type TaskStatus =
   | "waiting-login"
+  | "waiting-unlock"
   | "queued"
   | "translating"
   | "downloading"

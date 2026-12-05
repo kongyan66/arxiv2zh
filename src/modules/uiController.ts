@@ -248,7 +248,12 @@ export class UIController {
   private notify(task: TranslationTask): void {
     if (this.lastNotifiedStatus.get(task.id) === task.status) return;
     this.lastNotifiedStatus.set(task.id, task.status);
-    if (task.status !== "waiting-login" && !isTerminalTask(task.status)) return;
+    if (
+      task.status !== "waiting-login" &&
+      task.status !== "waiting-unlock" &&
+      !isTerminalTask(task.status)
+    )
+      return;
     const win = Zotero.getMainWindow();
     const popup = new Zotero.ProgressWindow({
       ...(win ? { window: win } : {}),
@@ -262,6 +267,10 @@ export class UIController {
     if (task.status === "failed") line.setError();
     else line.setProgress(isTerminalTask(task.status) ? 100 : 35);
     popup.show();
-    popup.startCloseTimer(task.status === "waiting-login" ? 8000 : 5000);
+    popup.startCloseTimer(
+      task.status === "waiting-login" || task.status === "waiting-unlock"
+        ? 8000
+        : 5000,
+    );
   }
 }

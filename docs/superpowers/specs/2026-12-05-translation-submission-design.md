@@ -16,7 +16,13 @@ while retaining the existing task manager and Zotero importer.
   submission marker and key; network, download and import retries retain them.
 - HTTP 401 and application status 101 enter the login flow. Permission errors
   direct the user to the website. Full-text access is checked before importing;
-  preview documents are not imported as complete translations.
+  preview documents are not imported as complete translations. A locked result
+  enters the nonterminal `waiting-unlock` state. The persistent website viewer
+  opens once; the user confirms unlocking there. The task checks access every
+  polling interval and automatically downloads once full access is available.
+  Waiting survives a restart and can be stopped. After 30 minutes, the task
+  reports a timeout with instructions to retry after unlocking. Ordinary HTTP
+  permission failures remain separate from the need to unlock a preview.
 - Persist the last remote status and failure stage. Preserve the service's
   contradictory failure detail as supporting text rather than displaying it as
   progress. Provide a diagnostic copy action.

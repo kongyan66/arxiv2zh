@@ -4,6 +4,7 @@ import { isTerminalTask, type TranslationTask } from "./taskTypes";
 
 const STATUS_LABELS: Record<TranslationTask["status"], string> = {
   "waiting-login": "等待登录",
+  "waiting-unlock": "等待解锁",
   queued: "排队中",
   translating: "翻译中",
   downloading: "下载中",
@@ -186,7 +187,14 @@ export class TaskPanelController {
     const actions = html<HTMLDivElement>(doc, "div");
     actions.className = "arxiv2zh-task-actions";
     actions.appendChild(
-      this.actionButton("网站", () => this.win.open(task.sourceURL, "_blank")),
+      this.actionButton(
+        task.status === "waiting-unlock" ? "去解锁" : "网站",
+        () => {
+          if (task.status === "waiting-unlock")
+            this.manager.openTaskWebsite(task.id);
+          else this.win.open(task.sourceURL, "_blank");
+        },
+      ),
     );
     if (task.status === "failed" || task.status === "stopped") {
       actions.appendChild(

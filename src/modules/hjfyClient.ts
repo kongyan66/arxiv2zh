@@ -55,6 +55,7 @@ export type HjfyErrorCode =
   | "invalid-response"
   | "remote-error"
   | "access-required"
+  | "unlock-required"
   | "submit-failed"
   | "missing-source"
   | "upload-failed"
@@ -307,7 +308,7 @@ export class HjfyClient {
         envelope.data?.canReadFullPdf === false)
     ) {
       throw new HjfyError(
-        "access-required",
+        "unlock-required",
         "译文尚未解锁，请在网站确认访问权限后重试",
       );
     }

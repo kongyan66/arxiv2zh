@@ -26,7 +26,7 @@ for (const scenario of [
   "remote-failure",
   "processing-failure",
   "download-failure",
-  "locked",
+  "file-lookup-failure",
   "stop",
 ]) {
   test(`arXiv task lifecycle: ${scenario}`, async () => {
@@ -102,7 +102,7 @@ for (const scenario of [
         return "submitted";
       },
       async getFiles() {
-        if (scenario === "locked") {
+        if (scenario === "file-lookup-failure") {
           // The real client's permission error is covered in hjfyClient tests.
           throw new Error("译文尚未解锁");
         }
@@ -207,7 +207,7 @@ for (const scenario of [
         if (scenario === "remote-failure") assert.notEqual(keys[1], savedKey);
         if (scenario === "download-failure") assert.equal(posts, 1);
       }
-      if (scenario === "locked") {
+      if (scenario === "file-lookup-failure") {
         assert.equal(result.status, "failed");
         assert.equal(downloads, 0);
         assert.equal(imports, 0);

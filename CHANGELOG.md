@@ -7,6 +7,10 @@ All notable changes to arxiv2zh are documented here. The project follows
 
 ### Fixed
 
+- Keep first-time translations in a resumable waiting-for-unlock state. Open
+  the authenticated website once and automatically download after the user
+  unlocks full text; do not classify a preview as a failed translation.
+
 - Submit arXiv translation tasks through the current explicit submission API.
   Preserve idempotency keys across uncertain requests and restarts; generate a
   new key only when explicitly retrying a failed remote translation.

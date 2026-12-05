@@ -346,7 +346,7 @@ test("does not download previews or locked full translations", async () => {
     await assert.rejects(
       client.getFiles(identifier),
       (error: unknown) =>
-        error instanceof HjfyError && error.code === "access-required",
+        error instanceof HjfyError && error.code === "unlock-required",
     );
   }
 });
