@@ -272,3 +272,140 @@ test("wraps Zotero HTTP failures in user-facing errors", async () => {
     (globalThis as { Zotero?: unknown }).Zotero = previous;
   }
 });
+
+test("recognizes idle and pending tasks without misreporting a stale failure", async () => {
+  assert.equal(
+    (
+      await new HjfyClient(
+        "https://hjfy.top",
+        transport({ status: 0, data: { status: "init" } }),
+      ).getStatus(identifier)
+    ).kind,
+    "idle",
+  );
+  assert.equal(
+    (
+      await new HjfyClient(
+        "https://hjfy.top",
+        transport({
+          status: 0,
+          data: { status: "failed", info: "正在翻译", pending: true },
+        }),
+      ).getStatus(identifier)
+    ).kind,
+    "active",
+  );
+});
+
+test("submits with an idempotency key and handles login and rejection", async () => {
+  for (const [response, expected] of [
+    [{ status: 0, data: { pending: true } }, "submitted"],
+    [{ status: 101 }, "login-required"],
+  ] as const) {
+    const client = new HjfyClient("https://hjfy.top", {
+      ...transport({}),
+      async postJSON(url, body, key) {
+        assert.equal(url, "https://hjfy.top/api/arxivTranslate/2612.04209");
+        assert.deepEqual(body, {});
+        assert.equal(key, "stable-key");
+        return response;
+      },
+    });
+    assert.equal(
+      await client.submitTranslation("2612.04209", "stable-key"),
+      expected,
+    );
+  }
+  const client = new HjfyClient("https://hjfy.top", {
+    ...transport({}),
+    postJSON: async () => ({ status: 500, msg: "queue unavailable" }),
+  });
+  await assert.rejects(
+    client.submitTranslation("2612.04209", "key"),
+    /queue unavailable/,
+  );
+});
+
+test("does not download previews or locked full translations", async () => {
+  for (const access of [
+    { isPreview: true },
+    { unlocked: false, canReadFullPdf: false },
+  ]) {
+    const client = new HjfyClient(
+      "https://hjfy.top",
+      transport({
+        status: 0,
+        data: {
+          id: "2612.04209",
+          origin: "https://files/original.pdf",
+          zhCN: "https://files/preview.pdf",
+          ...access,
+        },
+      }),
+    );
+    await assert.rejects(
+      client.getFiles(identifier),
+      (error: unknown) =>
+        error instanceof HjfyError && error.code === "access-required",
+    );
+  }
+});
+
+test("Zotero JSON transport sends POST headers and maps HTTP auth responses", async () => {
+  const previous = (globalThis as { Zotero?: unknown }).Zotero;
+  try {
+    for (const status of [200, 401, 403]) {
+      (globalThis as { Zotero?: unknown }).Zotero = {
+        HTTP: {
+          async request(
+            method: string,
+            _url: string,
+            options: {
+              headers: Record<string, string>;
+              body: string;
+              errorDelayMax: number;
+            },
+          ) {
+            if (method === "POST") {
+              assert.equal(options.headers["Idempotency-Key"], "key");
+              assert.equal(options.body, "{}");
+              assert.equal(options.errorDelayMax, 0);
+            }
+            return {
+              status,
+              responseText: '{"status":0,"data":{"pending":true}}',
+            };
+          },
+        },
+      };
+      const transport = createZoteroTransport();
+      if (status === 403) {
+        await assert.rejects(
+          transport.postJSON!(
+            "https://hjfy.top/api/arxivTranslate/x",
+            {},
+            "key",
+          ),
+          /访问权限/,
+        );
+        await assert.rejects(
+          transport.getJSON("https://hjfy.top/api/arxivStatus/x"),
+          /访问权限/,
+        );
+      } else {
+        const post = (await transport.postJSON!(
+          "https://hjfy.top/api/arxivTranslate/x",
+          {},
+          "key",
+        )) as { status: number };
+        const get = (await transport.getJSON(
+          "https://hjfy.top/api/arxivStatus/x",
+        )) as { status: number };
+        assert.equal(post.status, status === 401 ? 101 : 0);
+        assert.equal(get.status, post.status);
+      }
+    }
+  } finally {
+    (globalThis as { Zotero?: unknown }).Zotero = previous;
+  }
+});

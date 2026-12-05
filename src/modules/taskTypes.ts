@@ -23,6 +23,11 @@ export interface TranslationTask {
   sourceFileName?: string;
   remoteKind?: "arxiv" | "file";
   remoteID?: string;
+  submissionKey?: string;
+  submittedAt?: string;
+  remoteFailed?: boolean;
+  stage?: "metadata" | "submit" | "translation" | "download" | "import";
+  remoteState?: string;
   status: TaskStatus;
   detail: string;
   error?: string;

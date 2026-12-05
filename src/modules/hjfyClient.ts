@@ -1,6 +1,7 @@
 import type { ArxivIdentifier } from "./arxiv";
 
 export type HjfyRemoteState =
+  | "init"
   | "start"
   | "processing"
   | "finished"
@@ -10,6 +11,7 @@ export type HjfyRemoteState =
 
 export type HjfyStatus =
   | { kind: "login-required" }
+  | { kind: "idle"; state: "init"; info: string }
   | { kind: "active"; state: "start" | "processing"; info: string }
   | {
       kind: "finished";
@@ -40,6 +42,11 @@ export interface HjfyTransport {
   getText(url: string): Promise<string>;
   getJSON(url: string): Promise<unknown>;
   getBytes(url: string): Promise<Uint8Array>;
+  postJSON?(
+    url: string,
+    body: unknown,
+    idempotencyKey: string,
+  ): Promise<unknown>;
   postPDF?(url: string, fileName: string, bytes: Uint8Array): Promise<unknown>;
 }
 
@@ -47,6 +54,8 @@ export type HjfyErrorCode =
   | "invalid-base-url"
   | "invalid-response"
   | "remote-error"
+  | "access-required"
+  | "submit-failed"
   | "missing-source"
   | "upload-failed"
   | "download-failed";
@@ -211,6 +220,29 @@ export class HjfyClient {
     };
   }
 
+  async submitTranslation(
+    id: string,
+    key: string,
+  ): Promise<"submitted" | "login-required"> {
+    if (!this.transport.postJSON) {
+      throw new HjfyError("submit-failed", "当前传输层不支持提交翻译");
+    }
+    const raw = await this.transport.postJSON(
+      this.endpoint(`/api/arxivTranslate/${encodeURIComponent(id)}`),
+      {},
+      key,
+    );
+    const envelope = responseEnvelope(raw);
+    if (envelope.status === 101) return "login-required";
+    if (envelope.status !== 0) {
+      throw new HjfyError(
+        "submit-failed",
+        envelope.message || "提交翻译失败，请在网站查看详情",
+      );
+    }
+    return "submitted";
+  }
+
   async getStatus(
     identifier: ArxivIdentifier | string,
     kind: "arxiv" | "file" = "arxiv",
@@ -234,6 +266,14 @@ export class HjfyClient {
     if (state === "finished") {
       return { kind: "finished", state, info };
     }
+    if (envelope.data.pending === true) {
+      return {
+        kind: "active",
+        state: "processing",
+        info: info || "任务已提交，等待翻译",
+      };
+    }
+    if (state === "init") return { kind: "idle", state, info };
     if (state === "failed" || state === "error" || state === "fault") {
       return { kind: "failed", state, info };
     }
@@ -259,6 +299,16 @@ export class HjfyClient {
       throw new HjfyError(
         "remote-error",
         envelope.message || "无法读取翻译结果",
+      );
+    }
+    if (
+      envelope.data?.isPreview === true ||
+      (envelope.data?.unlocked === false &&
+        envelope.data?.canReadFullPdf === false)
+    ) {
+      throw new HjfyError(
+        "access-required",
+        "译文尚未解锁，请在网站确认访问权限后重试",
       );
     }
     return {
@@ -325,11 +375,13 @@ export function createZoteroTransport(): HjfyTransport {
     responseType: "text" | "arraybuffer",
     timeout: number,
     code: HjfyErrorCode,
+    acceptAuth = false,
   ) {
     try {
       return await Zotero.HTTP.request("GET", url, {
         responseType,
         timeout,
+        successCodes: acceptAuth ? [200, 401, 403] : undefined,
         errorDelayIntervals: [1_000, 2_000, 5_000],
         errorDelayMax: 10_000,
       });
@@ -353,7 +405,13 @@ export function createZoteroTransport(): HjfyTransport {
       return xhr.responseText || "";
     },
     async getJSON(url) {
-      const xhr = await request(url, "text", 30_000, "remote-error");
+      const xhr = await request(url, "text", 30_000, "remote-error", true);
+      if (xhr.status === 401) return { status: 101 };
+      if (xhr.status === 403)
+        throw new HjfyError(
+          "access-required",
+          "访问被拒绝，请在网站确认登录和访问权限",
+        );
       try {
         return JSON.parse(xhr.responseText || "");
       } catch {
@@ -377,6 +435,39 @@ export function createZoteroTransport(): HjfyTransport {
         return new Uint8Array(response as ArrayBuffer);
       }
       throw new HjfyError("download-failed", "服务未返回二进制 PDF");
+    },
+    async postJSON(url, body, idempotencyKey) {
+      try {
+        const xhr = await Zotero.HTTP.request("POST", url, {
+          body: JSON.stringify(body),
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": idempotencyKey,
+          },
+          responseType: "text",
+          timeout: 30_000,
+          errorDelayMax: 0,
+          logBodyLength: 0,
+          successCodes: [200, 401, 403],
+        });
+        if (xhr.status === 401) return { status: 101 };
+        if (xhr.status === 403)
+          throw new HjfyError(
+            "access-required",
+            "提交翻译被拒绝，请在网站确认登录和访问权限",
+          );
+        try {
+          return JSON.parse(xhr.responseText || "");
+        } catch {
+          throw new HjfyError("invalid-response", "提交服务返回了无效 JSON");
+        }
+      } catch (error) {
+        if (error instanceof HjfyError) throw error;
+        throw new HjfyError(
+          "submit-failed",
+          "提交结果未知，请重试或在网站确认任务状态",
+        );
+      }
     },
     async postPDF(url, fileName, bytes) {
       const boundary = `arxiv2zh-${crypto.randomUUID()}`;

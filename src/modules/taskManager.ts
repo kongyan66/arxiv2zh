@@ -147,12 +147,16 @@ export class TaskManager {
 
   async retry(taskID: string): Promise<void> {
     const task = this.find(taskID);
-    if (!task) return;
+    if (!task || !isTerminalTask(task.status) || this.running.has(taskID))
+      return;
     this.replace({
       ...updateTask(task, "queued", "等待重试"),
       error: undefined,
       completedAt: undefined,
       attempts: 0,
+      submissionKey: task.remoteFailed ? undefined : task.submissionKey,
+      submittedAt: task.remoteFailed ? undefined : task.submittedAt,
+      remoteFailed: false,
     });
     await this.persistAndEmit(this.find(taskID)!);
     void this.run(taskID);
@@ -205,7 +209,7 @@ export class TaskManager {
     changes: Partial<TranslationTask> = {},
   ): Promise<TranslationTask | undefined> {
     const current = this.find(taskID);
-    if (!current) return undefined;
+    if (!current || isTerminalTask(current.status)) return undefined;
     const next = { ...updateTask(current, status, detail), ...changes };
     this.replace(next);
     await this.persistAndEmit(next);
@@ -219,7 +223,20 @@ export class TaskManager {
       await this.process(taskID);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await this.transition(taskID, "failed", message, { error: message });
+      const current = this.find(taskID);
+      if (!current || isTerminalTask(current.status) || !this.alive) return;
+      const labels = {
+        metadata: "读取论文信息失败",
+        submit: "提交翻译失败",
+        translation: "翻译失败",
+        download: "下载译文失败",
+        import: "导入译文失败",
+      };
+      const detail = `${labels[current.stage || "translation"]}：${message}`;
+      await this.transition(taskID, "failed", detail, { error: detail });
+      if (error instanceof HjfyError && error.code === "access-required") {
+        this.session.openForTask(current.sourceURL);
+      }
       const code = error instanceof HjfyError ? error.code : "unexpected";
       debugLog(`任务失败 ${taskID} (${code})`);
     } finally {
@@ -238,6 +255,10 @@ export class TaskManager {
     const identifier = parseArxivIdentifier(task.arxivId);
     if (!identifier) throw new Error(`无效的 arXiv ID: ${task.arxivId}`);
 
+    await this.transition(taskID, task.status, task.detail, {
+      stage: "metadata",
+      sourceURL: client.paperURL(identifier),
+    });
     const info = await this.getInfoWithFallback(client, identifier);
     if (!info.hasSource) {
       if (!task.sourceAttachmentID) {
@@ -360,6 +381,13 @@ export class TaskManager {
         status = await client.getStatus(remoteID, kind);
         consecutiveErrors = 0;
       } catch (error) {
+        if (
+          !this.alive ||
+          isTerminalTask(this.find(taskID)?.status || "stopped")
+        )
+          return;
+        if (error instanceof HjfyError && error.code === "access-required")
+          throw error;
         consecutiveErrors += 1;
         if (consecutiveErrors >= 3) throw error;
         await this.transition(taskID, "translating", "网络波动，正在重试", {
@@ -369,7 +397,49 @@ export class TaskManager {
         continue;
       }
 
-      if (status.kind === "login-required") {
+      if (!this.alive || isTerminalTask(this.find(taskID)?.status || "stopped"))
+        return;
+      if (status.kind !== "login-required") {
+        await this.transition(
+          taskID,
+          this.find(taskID)!.status,
+          this.find(taskID)!.detail,
+          { remoteState: status.state },
+        );
+      }
+      if (
+        (status.kind === "idle" || status.kind === "failed") &&
+        kind === "arxiv" &&
+        !this.find(taskID)?.submittedAt
+      ) {
+        const key = this.find(taskID)?.submissionKey || crypto.randomUUID();
+        await this.transition(taskID, "translating", "正在提交翻译", {
+          stage: "submit",
+          submissionKey: key,
+        });
+        const submitted = await client.submitTranslation(remoteID, key);
+        if (
+          !this.alive ||
+          isTerminalTask(this.find(taskID)?.status || "stopped")
+        )
+          return;
+        if (submitted === "login-required") {
+          await this.transition(
+            taskID,
+            "waiting-login",
+            "请在网站登录后继续提交翻译",
+          );
+          this.session.openForTask(
+            client.paperURL(parseArxivIdentifier(remoteID)!),
+          );
+        } else {
+          this.session.closeTaskLogin();
+          await this.transition(taskID, "translating", "任务已提交，等待翻译", {
+            submittedAt: new Date().toISOString(),
+            stage: "translation",
+          });
+        }
+      } else if (status.kind === "login-required") {
         await this.transition(taskID, "waiting-login", "请在登录窗口完成登录");
         this.session.openForTask(
           kind === "file"
@@ -378,10 +448,22 @@ export class TaskManager {
         );
       } else if (status.kind === "active") {
         this.session.closeTaskLogin();
-        await this.transition(taskID, "translating", status.info || "翻译中");
+        await this.transition(taskID, "translating", status.info || "翻译中", {
+          submittedAt:
+            this.find(taskID)?.submittedAt || new Date().toISOString(),
+          stage: "translation",
+        });
       } else if (status.kind === "failed") {
         this.session.closeTaskLogin();
-        throw new Error(status.info || `远端任务失败: ${status.state}`);
+        await this.transition(taskID, "translating", "服务端任务失败", {
+          remoteFailed: true,
+          stage: "translation",
+        });
+        throw new Error(
+          `服务端报告翻译失败 (${status.state})。${status.info ? `原始提示：${status.info}` : "服务端未提供具体原因"}`,
+        );
+      } else if (status.kind === "idle") {
+        throw new Error("服务端未返回已提交的任务，请在网站确认任务状态后重试");
       } else {
         this.session.closeTaskLogin();
         await this.finish(taskID, client, kind, remoteID, metadata);
@@ -399,12 +481,21 @@ export class TaskManager {
     remoteID: string,
     metadata?: ReturnType<typeof parseArxivAtom>,
   ): Promise<void> {
-    let task = await this.transition(taskID, "downloading", "正在下载中文 PDF");
+    let task = await this.transition(
+      taskID,
+      "downloading",
+      "正在下载中文 PDF",
+      { stage: "download" },
+    );
     if (!task) return;
     const files = await client.getFiles(remoteID, kind);
     const bytes = await client.downloadTranslatedPDF(files.translatedURL);
+    if (!this.alive || isTerminalTask(this.find(taskID)?.status || "stopped"))
+      return;
 
-    task = await this.transition(taskID, "importing", "正在导入 Zotero");
+    task = await this.transition(taskID, "importing", "正在导入 Zotero", {
+      stage: "import",
+    });
     if (!task) return;
     let targetItem: Zotero.Item;
     if (task.targetItemID) {

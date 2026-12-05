@@ -64,6 +64,11 @@ export default defineConfig({
     ],
   },
 
+  server: {
+    startArgs: ["-no-remote"],
+    devtools: false,
+  },
+
   test: {
     waitForPlugin: `() => Zotero.${pkg.config.addonInstance}.data.initialized`,
   },

@@ -190,11 +190,34 @@ export class TaskPanelController {
     );
     if (task.status === "failed" || task.status === "stopped") {
       actions.appendChild(
-        this.actionButton("重试", () => void this.manager.retry(task.id)),
+        this.actionButton(
+          task.remoteFailed ? "重新提交翻译" : "重试",
+          () => void this.manager.retry(task.id),
+        ),
       );
     } else if (!isTerminalTask(task.status)) {
       actions.appendChild(
         this.actionButton("停止", () => void this.manager.stop(task.id)),
+      );
+    }
+    if (task.status === "failed") {
+      actions.appendChild(
+        this.actionButton("复制诊断信息", () => {
+          Zotero.Utilities.Internal.copyTextToClipboard(
+            JSON.stringify(
+              {
+                arxivId: task.arxivId,
+                status: task.status,
+                stage: task.stage,
+                remoteState: task.remoteState,
+                error: task.error,
+                updatedAt: task.updatedAt,
+              },
+              null,
+              2,
+            ),
+          );
+        }),
       );
     }
     if (task.attachmentID) {

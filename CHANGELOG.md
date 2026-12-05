@@ -5,6 +5,19 @@ All notable changes to arxiv2zh are documented here. The project follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Submit arXiv translation tasks through the current explicit submission API.
+  Preserve idempotency keys across uncertain requests and restarts; generate a
+  new key only when explicitly retrying a failed remote translation.
+- Recognize idle and pending states, resume after login, and keep full-text
+  permission errors separate from download failures. Never import a preview as
+  the complete translated paper.
+- Show failure stages and remote status, and allow copying a diagnostic summary
+  without login credentials or signed download links.
+- Explicitly isolate development and integration Zotero instances from the
+  user's running instance.
+
 ## [0.2.0] - 2026-09-24
 
 ### Added
