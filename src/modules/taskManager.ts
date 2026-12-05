@@ -33,6 +33,7 @@ interface TaskManagerOptions {
   getPollIntervalSeconds: () => number;
   getHistoryRetentionDays: () => number;
   getOpenAfterSingle: () => boolean;
+  getAutoUnlock?: () => boolean;
   store?: TaskStore;
   session?: SessionManager;
   importer?: ResultImporter;
@@ -516,12 +517,97 @@ export class TaskManager {
         if (!(error instanceof HjfyError)) throw error;
         if (error.code === "unlock-required") {
           networkErrors = 0;
-          await this.transition(
-            taskID,
-            "waiting-unlock",
-            "请在网站确认解锁全文，完成后将自动下载译文",
-            { error: undefined, stage: "download" },
-          );
+          const target = `${client.baseURL}:${kind}:${remoteID}`;
+          const latest = this.find(taskID)!;
+          if (
+            kind === "arxiv" &&
+            this.options.getAutoUnlock?.() === true &&
+            error.quoteId &&
+            !(latest.unlockAttemptedAt && latest.unlockTarget === target)
+          ) {
+            const prior = this.tasks.find(
+              (candidate) =>
+                candidate.id !== taskID &&
+                candidate.unlockTarget === target &&
+                candidate.unlockAttemptedAt,
+            );
+            if (prior) {
+              await this.transition(
+                taskID,
+                "waiting-unlock",
+                "正在检查同一论文的解锁结果",
+                {
+                  unlockKey: prior.unlockKey,
+                  unlockQuoteId: prior.unlockQuoteId,
+                  unlockTarget: target,
+                  unlockAttemptedAt: prior.unlockAttemptedAt,
+                  unlockSubmitted: prior.unlockSubmitted,
+                  unlockDetail: prior.unlockDetail,
+                },
+              );
+              await Zotero.Promise.delay(this.pollIntervalMilliseconds());
+              continue;
+            }
+            const key = crypto.randomUUID();
+            // Persist before the POST. A lost response or restart must not
+            // produce another credit-spending request automatically.
+            await this.transition(
+              taskID,
+              "waiting-unlock",
+              "正在自动解锁全文",
+              {
+                unlockKey: key,
+                unlockQuoteId: error.quoteId,
+                unlockTarget: target,
+                unlockAttemptedAt: new Date().toISOString(),
+                unlockSubmitted: false,
+                unlockDetail: undefined,
+              },
+            );
+            if (
+              !this.alive ||
+              isTerminalTask(this.find(taskID)?.status || "stopped")
+            )
+              return;
+            if (this.options.getAutoUnlock?.() !== true) {
+              await this.transition(
+                taskID,
+                "waiting-unlock",
+                "自动解锁已关闭，请在网站手动解锁",
+                { unlockDetail: "自动解锁已关闭，请在网站手动解锁" },
+              );
+              continue;
+            }
+            try {
+              await client.unlockTranslation(remoteID, error.quoteId, key);
+              await this.transition(
+                taskID,
+                "waiting-unlock",
+                "自动解锁已提交，正在确认全文权限",
+                { unlockSubmitted: true },
+              );
+            } catch (unlockError) {
+              const detail =
+                unlockError instanceof HjfyError &&
+                unlockError.code === "unlock-failed"
+                  ? unlockError.message
+                  : "自动解锁结果未确认，请在网站检查积分和全文权限";
+              await this.transition(taskID, "waiting-unlock", detail, {
+                unlockDetail: detail,
+              });
+            }
+            await Zotero.Promise.delay(this.pollIntervalMilliseconds());
+            continue;
+          }
+          const detail =
+            latest.unlockTarget === target && latest.unlockAttemptedAt
+              ? latest.unlockDetail ||
+                "自动解锁后仍未取得全文权限，请在网站确认余额和权限"
+              : "请在网站确认解锁全文，完成后将自动下载译文";
+          await this.transition(taskID, "waiting-unlock", detail, {
+            error: undefined,
+            stage: "download",
+          });
           if (!opened) {
             this.openTaskWebsite(taskID);
             opened = true;

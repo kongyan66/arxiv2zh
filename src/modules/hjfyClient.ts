@@ -56,6 +56,7 @@ export type HjfyErrorCode =
   | "remote-error"
   | "access-required"
   | "unlock-required"
+  | "unlock-failed"
   | "submit-failed"
   | "missing-source"
   | "upload-failed"
@@ -63,11 +64,13 @@ export type HjfyErrorCode =
 
 export class HjfyError extends Error {
   readonly code: HjfyErrorCode;
+  readonly quoteId?: string;
 
-  constructor(code: HjfyErrorCode, message: string) {
+  constructor(code: HjfyErrorCode, message: string, quoteId?: string) {
     super(message);
     this.name = "HjfyError";
     this.code = code;
+    this.quoteId = quoteId;
   }
 }
 
@@ -244,6 +247,29 @@ export class HjfyClient {
     return "submitted";
   }
 
+  async unlockTranslation(
+    id: string,
+    quoteId: string,
+    key: string,
+  ): Promise<void> {
+    if (!quoteId.trim() || !key.trim() || !this.transport.postJSON) {
+      throw new HjfyError("unlock-failed", "解锁报价不可用，请在网站确认");
+    }
+    const raw = await this.transport.postJSON(
+      this.endpoint(`/api/arxivUnlock/${encodeURIComponent(id)}`),
+      { quoteId },
+      key,
+    );
+    const envelope = responseEnvelope(raw);
+    if (envelope.status === 101)
+      throw new HjfyError("unlock-failed", "请在网站登录后解锁全文");
+    if (envelope.status !== 0)
+      throw new HjfyError(
+        "unlock-failed",
+        envelope.message || "自动解锁未成功，请在网站确认余额和权限",
+      );
+  }
+
   async getStatus(
     identifier: ArxivIdentifier | string,
     kind: "arxiv" | "file" = "arxiv",
@@ -310,6 +336,9 @@ export class HjfyClient {
       throw new HjfyError(
         "unlock-required",
         "译文尚未解锁，请在网站确认访问权限后重试",
+        isRecord(envelope.data?.unlockQuote)
+          ? optionalString(envelope.data.unlockQuote, "id")
+          : undefined,
       );
     }
     return {
@@ -449,16 +478,27 @@ export function createZoteroTransport(): HjfyTransport {
           timeout: 30_000,
           errorDelayMax: 0,
           logBodyLength: 0,
-          successCodes: [200, 401, 403],
+          successCodes: [200, 201, 202, 400, 401, 402, 403, 409, 422, 429],
         });
         if (xhr.status === 401) return { status: 101 };
         if (xhr.status === 403)
           throw new HjfyError(
             "access-required",
-            "提交翻译被拒绝，请在网站确认登录和访问权限",
+            "请求被拒绝，请在网站确认登录和访问权限",
           );
         try {
-          return JSON.parse(xhr.responseText || "");
+          const parsed: unknown = JSON.parse(xhr.responseText || "");
+          if (xhr.status >= 400) {
+            return {
+              status: xhr.status,
+              msg: isRecord(parsed)
+                ? optionalString(parsed, "msg") ||
+                  optionalString(parsed, "message") ||
+                  `HTTP ${xhr.status}`
+                : `HTTP ${xhr.status}`,
+            };
+          }
+          return parsed;
         } catch {
           throw new HjfyError("invalid-response", "提交服务返回了无效 JSON");
         }

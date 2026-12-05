@@ -9,3 +9,6 @@ arxiv2zh-pref-account-heading = hjfy.top Account
 arxiv2zh-pref-account-note = Sign-in happens on the first-party hjfy.top page. Zotero retains cookies in this profile; arxiv2zh never stores passwords.
 arxiv2zh-pref-open-account = Open Sign In / Account
 arxiv2zh-pref-clear-session = Clear Session
+
+arxiv2zh-pref-auto-unlock = Automatically unlock full arXiv translations (may spend credits)
+arxiv2zh-pref-auto-unlock-note = Off by default. Enabling allows spending current-account credits on submitted papers, including batches. Insufficient credits or unlock errors fall back to manual action.

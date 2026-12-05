@@ -5,6 +5,13 @@ All notable changes to arxiv2zh are documented here. The project follows
 
 ## [Unreleased]
 
+### Added
+
+- Add an opt-in automatic arXiv full-text unlock setting, off by default, with
+  an explicit credit-spending notice for single and batch tasks. Save the quote
+  and idempotency key before each request, share attempts for duplicate papers,
+  and fall back to manual action on insufficient credits or uncertain outcomes.
+
 ### Fixed
 
 - Keep first-time translations in a resumable waiting-for-unlock state. Open

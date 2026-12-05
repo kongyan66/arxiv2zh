@@ -9,6 +9,7 @@ declare namespace _ZoteroTypes {
     PluginPrefsMap: {
       "serviceURL": string;
       "openAfterSingle": boolean;
+      "autoUnlock": boolean;
       "pollInterval": number;
       "historyRetentionDays": number;
     };

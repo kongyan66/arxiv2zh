@@ -15,6 +15,13 @@ export async function registerPrefsScripts(window: Window): Promise<void> {
   const openInput = doc.getElementById(
     "arxiv2zh-open-after-single",
   ) as HTMLInputElement | null;
+  const autoUnlockInput = doc.getElementById(
+    "arxiv2zh-auto-unlock",
+  ) as HTMLInputElement | null;
+  if (autoUnlockInput) autoUnlockInput.checked = getPref("autoUnlock") === true;
+  autoUnlockInput?.addEventListener("change", () =>
+    setPref("autoUnlock", autoUnlockInput.checked),
+  );
   if (serviceInput) serviceInput.value = String(getPref("serviceURL"));
   if (pollInput) pollInput.value = String(getPref("pollInterval"));
   if (retentionInput)

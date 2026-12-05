@@ -409,3 +409,33 @@ test("Zotero JSON transport sends POST headers and maps HTTP auth responses", as
     (globalThis as { Zotero?: unknown }).Zotero = previous;
   }
 });
+
+test("preserves insufficient-credit and expired-quote responses", async () => {
+  const previous = (globalThis as { Zotero?: unknown }).Zotero;
+  try {
+    for (const status of [402, 409]) {
+      (globalThis as { Zotero?: unknown }).Zotero = {
+        HTTP: {
+          request: async () => ({
+            status,
+            responseText: JSON.stringify({
+              status: 0,
+              msg: status === 402 ? "积分不足" : "报价已失效",
+            }),
+          }),
+        },
+      };
+      const raw = await createZoteroTransport().postJSON!(
+        "https://hjfy.top/api/arxivUnlock/id",
+        { quoteId: "quote" },
+        "key",
+      );
+      assert.deepEqual(raw, {
+        status,
+        msg: status === 402 ? "积分不足" : "报价已失效",
+      });
+    }
+  } finally {
+    (globalThis as { Zotero?: unknown }).Zotero = previous;
+  }
+});

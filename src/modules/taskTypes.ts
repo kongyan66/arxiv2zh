@@ -27,6 +27,12 @@ export interface TranslationTask {
   submissionKey?: string;
   submittedAt?: string;
   remoteFailed?: boolean;
+  unlockKey?: string;
+  unlockQuoteId?: string;
+  unlockTarget?: string;
+  unlockAttemptedAt?: string;
+  unlockSubmitted?: boolean;
+  unlockDetail?: string;
   stage?: "metadata" | "submit" | "translation" | "download" | "import";
   remoteState?: string;
   status: TaskStatus;

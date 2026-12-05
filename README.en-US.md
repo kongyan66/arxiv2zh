@@ -111,6 +111,9 @@ The **arxiv2zh** pane in Zotero Settings provides:
 
 - The hjfy.top service URL.
 - Automatic opening of a completed single PDF.
+- Automatic arXiv full-text unlocking, off by default. Enabling allows spending
+  current-account credits, including for batch tasks. Insufficient credits or
+  unlock errors fall back to the website; downloading resumes after unlocking.
 - A polling interval of at least five seconds.
 - Local task-history retention.
 - Account-page access and removal of cookies for the configured service host.

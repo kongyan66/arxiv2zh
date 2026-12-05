@@ -13,6 +13,8 @@ export type FluentMessageId =
   | 'arxiv2zh-menu-view-site'
   | 'arxiv2zh-pref-account-heading'
   | 'arxiv2zh-pref-account-note'
+  | 'arxiv2zh-pref-auto-unlock'
+  | 'arxiv2zh-pref-auto-unlock-note'
   | 'arxiv2zh-pref-behavior-heading'
   | 'arxiv2zh-pref-clear-session'
   | 'arxiv2zh-pref-history-retention'

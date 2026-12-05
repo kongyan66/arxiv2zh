@@ -26,6 +26,7 @@ async function onStartup(): Promise<void> {
     getPollIntervalSeconds: () => Number(getPref("pollInterval")),
     getHistoryRetentionDays: () => Number(getPref("historyRetentionDays")),
     getOpenAfterSingle: () => Boolean(getPref("openAfterSingle")),
+    getAutoUnlock: () => getPref("autoUnlock") === true,
   });
   addon.data.taskManager = manager;
   await manager.initialize();
