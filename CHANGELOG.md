@@ -5,11 +5,12 @@ All notable changes to arxiv2zh are documented here. The project follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
 ### Added
 
 - Display live credit balance and arXiv Pass status/expiry in preferences, with
   automatic loading, refresh on return, and explicit login/unavailable states.
-
 - Add an opt-in automatic arXiv full-text unlock setting, off by default, with
   an explicit credit-spending notice for single and batch tasks. Save the quote
   and idempotency key before each request, share attempts for duplicate papers,
@@ -20,11 +21,9 @@ All notable changes to arxiv2zh are documented here. The project follows
 - Load preference styling through Zotero's registered stylesheet mechanism.
   Align account labels and values in two columns, remove default value indents,
   and use consistent spacing and action-button sizes.
-
 - Keep first-time translations in a resumable waiting-for-unlock state. Open
   the authenticated website once and automatically download after the user
   unlocks full text; do not classify a preview as a failed translation.
-
 - Submit arXiv translation tasks through the current explicit submission API.
   Preserve idempotency keys across uncertain requests and restarts; generate a
   new key only when explicitly retrying a failed remote translation.
@@ -103,7 +102,8 @@ All notable changes to arxiv2zh are documented here. The project follows
 - Only arXiv papers with processable source and Chinese PDF output are supported.
 - Stopping a task does not cancel remote service processing.
 
-[Unreleased]: https://github.com/kongyan66/arxiv2zh/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kongyan66/arxiv2zh/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kongyan66/arxiv2zh/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kongyan66/arxiv2zh/compare/v0.1.5...v0.2.0
 [0.1.5]: https://github.com/kongyan66/arxiv2zh/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/kongyan66/arxiv2zh/compare/v0.1.3...v0.1.4
