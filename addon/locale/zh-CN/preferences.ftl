@@ -12,3 +12,15 @@ arxiv2zh-pref-clear-session = 清除登录状态
 
 arxiv2zh-pref-auto-unlock = 自动解锁 arXiv 译文全文（可能消耗积分）
 arxiv2zh-pref-auto-unlock-note = 默认关闭。开启后允许使用当前账户积分自动解锁所提交的论文，包含批量任务。余额不足或解锁异常时转为手动处理。
+
+arxiv2zh-pref-credit-balance = 积分余额
+arxiv2zh-pref-arxiv-pass = arXiv 畅读卡
+arxiv2zh-pref-refresh-account = 刷新账户信息
+arxiv2zh-account-loading = 加载中…
+arxiv2zh-account-login-required = 未登录，请先打开账户登录
+arxiv2zh-account-unavailable = 暂时无法获取，请刷新重试
+arxiv2zh-account-credits = { $available } 积分
+arxiv2zh-account-pass-active = 已开通
+arxiv2zh-account-pass-active-until = 已开通，有效至 { $date }
+arxiv2zh-account-pass-expired = 已到期（{ $date }）
+arxiv2zh-account-pass-inactive = 未开通

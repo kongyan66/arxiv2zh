@@ -55,6 +55,7 @@ export type HjfyErrorCode =
   | "invalid-response"
   | "remote-error"
   | "access-required"
+  | "login-required"
   | "unlock-required"
   | "unlock-failed"
   | "submit-failed"
@@ -145,6 +146,30 @@ function endpointLabel(url: string): string {
   }
 }
 
+function accountRecord(raw: unknown): JsonRecord {
+  if (!isRecord(raw)) throw new HjfyError("invalid-response", "账户响应无效");
+  if (raw.status === 101 || raw.error === "LOGIN_REQUIRED") {
+    throw new HjfyError("login-required", "请先登录账户");
+  }
+  if (typeof raw.status === "number" && raw.status !== 0) {
+    throw new HjfyError("remote-error", "无法读取账户信息");
+  }
+  return isRecord(raw.data) ? raw.data : raw;
+}
+
+function accountNumber(value: unknown): number {
+  if (
+    (typeof value !== "number" && typeof value !== "string") ||
+    (typeof value === "string" && !value.trim())
+  ) {
+    throw new HjfyError("invalid-response", "积分余额字段无效");
+  }
+  const result = Number(value);
+  if (!Number.isFinite(result))
+    throw new HjfyError("invalid-response", "积分余额字段无效");
+  return result;
+}
+
 export class HjfyClient {
   readonly baseURL: string;
   private readonly transport: HjfyTransport;
@@ -156,6 +181,40 @@ export class HjfyClient {
 
   private endpoint(path: string): string {
     return `${this.baseURL}${path}`;
+  }
+
+  async getCreditBalance(): Promise<number> {
+    const data = accountRecord(
+      await this.transport.getJSON(this.endpoint("/api/billing/balance")),
+    );
+    if (!Array.isArray(data.balances))
+      throw new HjfyError("invalid-response", "账户响应缺少积分余额");
+    const credits = data.balances.find(
+      (value) => isRecord(value) && value.resource === "translation_pages",
+    );
+    if (!isRecord(credits))
+      throw new HjfyError("invalid-response", "账户响应缺少积分余额");
+    return accountNumber(credits.available);
+  }
+
+  async getArxivPass(): Promise<{ active: boolean; expiresAt?: string }> {
+    const data = accountRecord(
+      await this.transport.getJSON(this.endpoint("/api/billing/arxiv-pass")),
+    );
+    if (typeof data.active !== "boolean")
+      throw new HjfyError("invalid-response", "畅读卡状态字段无效");
+    const expiresAt = data.expiresAt;
+    if (
+      expiresAt !== null &&
+      expiresAt !== undefined &&
+      (typeof expiresAt !== "string" || !Number.isFinite(Date.parse(expiresAt)))
+    ) {
+      throw new HjfyError("invalid-response", "畅读卡到期时间无效");
+    }
+    return {
+      active: data.active,
+      expiresAt: typeof expiresAt === "string" ? expiresAt : undefined,
+    };
   }
 
   async getArxivAtom(identifier: ArxivIdentifier): Promise<string> {

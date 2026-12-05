@@ -7,6 +7,9 @@ All notable changes to arxiv2zh are documented here. The project follows
 
 ### Added
 
+- Display live credit balance and arXiv Pass status/expiry in preferences, with
+  automatic loading, refresh on return, and explicit login/unavailable states.
+
 - Add an opt-in automatic arXiv full-text unlock setting, off by default, with
   an explicit credit-spending notice for single and batch tasks. Save the quote
   and idempotency key before each request, share attempts for duplicate papers,

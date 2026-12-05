@@ -1,8 +1,18 @@
-import { normalizeServiceURL } from "./hjfyClient";
+import {
+  HjfyClient,
+  createZoteroTransport,
+  normalizeServiceURL,
+} from "./hjfyClient";
+import { registerAccountStatus } from "./accountStatusPreferences";
 import { getPref, setPref } from "../utils/prefs";
 
 export async function registerPrefsScripts(window: Window): Promise<void> {
   const doc = window.document;
+  const account = registerAccountStatus(
+    window,
+    () =>
+      new HjfyClient(String(getPref("serviceURL")), createZoteroTransport()),
+  );
   const serviceInput = doc.getElementById(
     "arxiv2zh-service-url",
   ) as HTMLInputElement | null;
@@ -34,6 +44,7 @@ export async function registerPrefsScripts(window: Window): Promise<void> {
       serviceInput.value = value;
       serviceInput.setCustomValidity("");
       setPref("serviceURL", value);
+      void account.refresh();
     } catch (error) {
       serviceInput.setCustomValidity(
         error instanceof Error ? error.message : "服务地址无效",
@@ -60,7 +71,9 @@ export async function registerPrefsScripts(window: Window): Promise<void> {
   doc
     .getElementById("arxiv2zh-clear-session")
     ?.addEventListener("click", () => {
-      if (window.confirm("仅清除 hjfy.top 的登录 Cookie？之后需要重新登录。"))
+      if (window.confirm("仅清除 hjfy.top 的登录 Cookie？之后需要重新登录。")) {
         addon.data.taskManager?.clearSession();
+        account.clear();
+      }
     });
 }

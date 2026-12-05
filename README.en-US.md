@@ -116,6 +116,7 @@ The **arxiv2zh** pane in Zotero Settings provides:
   unlock errors fall back to the website; downloading resumes after unlocking.
 - A polling interval of at least five seconds.
 - Local task-history retention.
+- Live account credit balance and arXiv Pass status/expiry, with manual refresh.
 - Account-page access and removal of cookies for the configured service host.
 
 The service URL must use HTTPS. HTTP is accepted only for local development.

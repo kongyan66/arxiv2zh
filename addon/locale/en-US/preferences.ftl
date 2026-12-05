@@ -12,3 +12,15 @@ arxiv2zh-pref-clear-session = Clear Session
 
 arxiv2zh-pref-auto-unlock = Automatically unlock full arXiv translations (may spend credits)
 arxiv2zh-pref-auto-unlock-note = Off by default. Enabling allows spending current-account credits on submitted papers, including batches. Insufficient credits or unlock errors fall back to manual action.
+
+arxiv2zh-pref-credit-balance = Credit balance
+arxiv2zh-pref-arxiv-pass = arXiv Pass
+arxiv2zh-pref-refresh-account = Refresh account
+arxiv2zh-account-loading = Loading…
+arxiv2zh-account-login-required = Not signed in; open the account page to sign in
+arxiv2zh-account-unavailable = Unavailable; refresh to retry
+arxiv2zh-account-credits = { $available } credits
+arxiv2zh-account-pass-active = Active
+arxiv2zh-account-pass-active-until = Active until { $date }
+arxiv2zh-account-pass-expired = Expired ({ $date })
+arxiv2zh-account-pass-inactive = Not activated

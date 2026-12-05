@@ -243,3 +243,18 @@
   gap: 8px;
   margin-top: 12px;
 }
+
+.arxiv2zh-account-status {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 14px 0;
+  line-height: 1.45;
+}
+.arxiv2zh-account-status dt {
+  font-weight: 600;
+}
+.arxiv2zh-account-status dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

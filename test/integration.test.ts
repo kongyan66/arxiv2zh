@@ -3,6 +3,8 @@ import { config } from "../package.json";
 import { parseArxivIdentifier } from "../src/modules/arxiv";
 import type { TaskManager } from "../src/modules/taskManager";
 import { isTerminalTask } from "../src/modules/taskTypes";
+import { HjfyClient } from "../src/modules/hjfyClient";
+import { registerAccountStatus } from "../src/modules/accountStatusPreferences";
 
 interface TestAddon {
   data: {
@@ -54,6 +56,53 @@ describe("arxiv2zh integration", function () {
     assert.exists(closeButton);
     closeButton?.click();
     assert.isTrue(panel?.hidden, "点击关闭按钮应收起任务面板");
+  });
+
+  it("renders localized live account fields and clears them after logout", async function () {
+    const win = Zotero.getMainWindow()!;
+    const doc = win.document;
+    const localization = doc.l10n as unknown as {
+      addResourceIds(ids: string[]): void;
+      translateFragment(element: Element): Promise<void>;
+    };
+    localization.addResourceIds(["arxiv2zh-preferences.ftl"]);
+    const root = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
+    root.innerHTML =
+      '<dl><dt data-l10n-id="arxiv2zh-pref-credit-balance"></dt><dd id="arxiv2zh-credit-balance"></dd><dt data-l10n-id="arxiv2zh-pref-arxiv-pass"></dt><dd id="arxiv2zh-arxiv-pass"></dd></dl><button id="arxiv2zh-refresh-account"></button>';
+    doc.documentElement.appendChild(root);
+    let loggedIn = true;
+    const client = new HjfyClient("https://example.test", {
+      getText: async () => "",
+      getBytes: async () => new Uint8Array(),
+      getJSON: async (url) =>
+        !loggedIn
+          ? { status: 101 }
+          : url.endsWith("balance")
+            ? { balances: [{ resource: "translation_pages", available: 477 }] }
+            : { active: true, expiresAt: "2099-12-31T00:00:00Z" },
+    });
+    const account = registerAccountStatus(win, () => client);
+    try {
+      await account.refresh();
+      await localization.translateFragment(root);
+      const balance = root.querySelector("#arxiv2zh-credit-balance")!;
+      const pass = root.querySelector("#arxiv2zh-arxiv-pass")!;
+      assert.include(balance.textContent || "", "477");
+      assert.include(pass.textContent || "", "2099");
+      assert.isNotEmpty(root.querySelector("dt")?.textContent || "");
+      loggedIn = false;
+      await account.refresh();
+      await localization.translateFragment(root);
+      assert.equal(
+        balance.getAttribute("data-l10n-id"),
+        "arxiv2zh-account-login-required",
+      );
+      assert.notInclude(balance.textContent || "", "477");
+      assert.isNotEmpty(balance.textContent || "");
+    } finally {
+      account.dispose();
+      root.remove();
+    }
   });
 
   it("opens hjfy.top in a persistent profile browser", async function () {
