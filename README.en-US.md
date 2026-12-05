@@ -13,6 +13,7 @@
   <a href="https://github.com/kongyan66/arxiv2zh/releases"><img src="https://img.shields.io/github/v/release/kongyan66/arxiv2zh" alt="GitHub Release"></a>
   <a href="https://github.com/kongyan66/arxiv2zh/releases"><img src="https://img.shields.io/github/downloads/kongyan66/arxiv2zh/arxiv2zh.xpi?logo=github&amp;displayAssetName=false&amp;label=Total%20downloads" alt="Total plugin downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/kongyan66/arxiv2zh" alt="AGPL-3.0-or-later"></a>
+  <a href="https://zoteroplugins.org/p/arxiv2zh"><img src="https://zoteroplugins.org/badge/arxiv2zh.svg" alt="Zotero Plugins independent grade (see report for reviewed version)"></a>
   <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-7-CC2936?logo=zotero&amp;logoColor=white" alt="Zotero 7"></a>
   <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-8-E76F2E?logo=zotero&amp;logoColor=white" alt="Zotero 8"></a>
   <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-9-F2C94C?logo=zotero&amp;logoColor=white" alt="Zotero 9"></a>
@@ -38,6 +39,28 @@ The resulting Chinese PDF is attached to the corresponding Zotero item.
 > endorsed by Zotero, arXiv, or hjfy.top. hjfy.top does not provide a stable,
 > public plugin API, so server-side changes may temporarily break the plugin.
 
+## Backend service and costs
+
+**The arxiv2zh plugin is free and open source. Its third-party backend, hjfy.top,
+now uses paid credits and arXiv Pass subscriptions.**
+
+- **Credits:** PDF document translation, individual arXiv full-text unlocks,
+  and other services consume account credits under the website's billing rules.
+  Gift credits, when available, can be used toward eligible services.
+- **arXiv Pass:** During its validity period and within the website's supported
+  scope, it provides access to source-translatable arXiv papers without
+  unlocking each paper individually.
+- **Preview and full text:** Locked papers may offer only a preview. The plugin
+  downloads and imports the complete translation after full-text access is
+  granted.
+- **Automatic unlocking:** Off by default. Enabling it authorizes spending
+  current-account credits, including for batch tasks. Insufficient credits or
+  uncertain unlock outcomes fall back to manual action on the website.
+
+Prices, gift allowances, billing rules, and eligibility may change. Consult the
+[hjfy.top billing page](https://hjfy.top/pay) and your account for current terms.
+The plugin's Preferences pane shows your credit balance, pass status, and expiry.
+
 ## Features
 
 - Finds arXiv IDs in item URLs, DOIs, Extra fields, and PDF attachment metadata.
@@ -57,7 +80,8 @@ The resulting Chinese PDF is attached to the corresponding Zotero item.
 - Network access to hjfy.top and the PDF download URL returned by the service.
 - Processable arXiv source, or a local PDF (up to 50 MB) attached to a regular
   Zotero item.
-- A hjfy.top account when the service requests sign-in.
+- A hjfy.top account: submitting translations requires sign-in, and complete
+  translations require the corresponding credits or access rights.
 
 ## Installation
 
@@ -98,6 +122,10 @@ item.
 The first submission may open the first-party hjfy.top page. After sign-in, the
 task continues polling. Closing the window does not delete cookies retained by
 the current Zotero profile.
+
+When a task is waiting for unlocking, confirm full-text unlocking in the website
+window. Downloading resumes automatically after access is granted. Review the
+[backend costs](#backend-service-and-costs) before enabling automatic unlocking.
 
 Use the `译` button on the left side of the item toolbar to open the task panel.
 Click it again, use the close button, or press `Esc` to dismiss the panel. A
@@ -198,6 +226,14 @@ See the [design specification](docs/superpowers/specs/2026-08-24-arxiv2zh-design
 The project uses Semantic Versioning and `v*` Git tags. Maintainers update the
 [changelog](CHANGELOG.md), complete local integration tests, and push a tag.
 GitHub Actions builds the XPI and update manifests and creates the release.
+
+## Independent review
+
+[Zotero Plugins](https://zoteroplugins.org/p/arxiv2zh) graded **v0.2.0** **A+**.
+This is an independent third-party assessment, not an official Zotero
+certification, and does not imply that later versions have been reviewed.
+The badge updates with the provider's rating; consult the report for the
+reviewed version and findings.
 
 ## Acknowledgements
 

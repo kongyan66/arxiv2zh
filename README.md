@@ -13,6 +13,7 @@
   <a href="https://github.com/kongyan66/arxiv2zh/releases"><img src="https://img.shields.io/github/v/release/kongyan66/arxiv2zh" alt="GitHub Release"></a>
   <a href="https://github.com/kongyan66/arxiv2zh/releases"><img src="https://img.shields.io/github/downloads/kongyan66/arxiv2zh/arxiv2zh.xpi?logo=github&amp;displayAssetName=false&amp;label=%E7%B4%AF%E8%AE%A1%E4%B8%8B%E8%BD%BD" alt="插件累计下载次数"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/kongyan66/arxiv2zh" alt="AGPL-3.0-or-later"></a>
+  <a href="https://zoteroplugins.org/p/arxiv2zh"><img src="https://zoteroplugins.org/badge/arxiv2zh.svg" alt="Zotero Plugins 第三方评分（受评版本见报告）"></a>
   <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-7-CC2936?logo=zotero&amp;logoColor=white" alt="Zotero 7"></a>
   <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-8-E76F2E?logo=zotero&amp;logoColor=white" alt="Zotero 8"></a>
   <a href="https://www.zotero.org/download/"><img src="https://img.shields.io/badge/Zotero-9-F2C94C?logo=zotero&amp;logoColor=white" alt="Zotero 9"></a>
@@ -36,6 +37,23 @@ arxiv2zh 是一款面向 Zotero 7-10 的轻量级论文翻译插件。无需配�
 > arxiv2zh 是独立社区项目，与 Zotero、arXiv 和 hjfy.top 均无隶属或官方认可
 > 关系。hjfy.top 未提供稳定的公开插件 API，服务端变化可能导致插件暂时不可用。
 
+## 后端服务与费用
+
+**arxiv2zh 插件本身免费开源，第三方后端 hjfy.top 已开始采用积分与畅读卡收费机制。**
+
+- **积分**：PDF 文档翻译、单篇 arXiv 译文全文解锁等服务按官网规则消耗账户积分。
+  若账户有赠送积分，可先使用相应额度。
+- **arXiv 畅读卡**：在有效期及官网支持范围内，阅读可源码翻译的 arXiv 论文，
+  无需逐篇解锁。
+- **预览与完整译文**：未解锁时，官网可能只提供预览。插件取得全文访问权限后，
+  才会下载并导入完整译文。
+- **自动解锁**：默认关闭。开启后允许使用当前账户积分自动解锁，包含批量任务；
+  余额不足或解锁结果不明时，会转为官网手动处理。
+
+具体价格、赠送额度、计费方式及适用范围可能调整，请以
+[hjfy.top 充值与套餐页面](https://hjfy.top/pay)和账户显示为准。
+插件设置页可以查看积分余额、畅读卡状态及到期时间。
+
 ## 功能
 
 - 从条目的 URL、DOI、Extra 或 PDF 附件信息中识别 arXiv ID。
@@ -52,7 +70,7 @@ arxiv2zh 是一款面向 Zotero 7-10 的轻量级论文翻译插件。无需配�
 - Zotero 7、8、9 或 10。
 - 可访问 hjfy.top 及其返回的 PDF 下载地址。
 - 论文有可处理的 arXiv 源码，或普通 Zotero 条目已附有本地 PDF（不超过 50MB）。
-- hjfy.top 账号；是否需要登录由服务端状态决定。
+- hjfy.top 账号；提交翻译需要登录，获取完整译文需具备相应额度或访问权限。
 
 ## 安装
 
@@ -87,6 +105,9 @@ arXiv 源码翻译，以获得更好的排版体验。没有识别到 ID，或�
 
 首次提交任务时，插件可能打开 hjfy.top 第一方页面。登录完成后，任务会继续轮询。
 登录窗口可关闭，Cookie 仍由当前 Zotero 配置保存。
+
+若任务显示“等待解锁”，请在官网窗口确认解锁全文；获得访问权限后，插件会自动
+继续下载。启用“自动解锁”前，请先了解上方的[费用说明](#后端服务与费用)。
 
 点击条目工具栏左侧的“译”图标可打开任务面板。再次点击、点击面板关闭按钮或按
 `Esc` 可收起面板。任务完成后，附件标题为 `中文翻译 - arxiv2zh`，文件名为
@@ -174,6 +195,12 @@ npm run build             # 生成生产 XPI
 项目使用语义化版本和 `v*` Git 标签。维护者更新版本与
 [CHANGELOG](CHANGELOG.md)，完成本地集成测试后推送标签，GitHub Actions 会构建
 XPI、更新清单并创建 Release。
+
+## 第三方评估
+
+[Zotero Plugins](https://zoteroplugins.org/p/arxiv2zh) 对 **v0.2.0** 的评估为 **A+**。
+这是独立第三方评估，并非 Zotero 官方认证，也不表示后续版本均已评估。
+评分徽章会随对方更新，具体受评版本和评估结果请以报告页面为准。
 
 ## 致谢
 
