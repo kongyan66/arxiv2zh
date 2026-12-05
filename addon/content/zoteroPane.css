@@ -168,8 +168,7 @@
   margin-top: 10px;
 }
 
-.arxiv2zh-task-actions button,
-.arxiv2zh-pref-actions button {
+.arxiv2zh-task-actions button {
   min-height: 28px;
   padding: 4px 10px;
   border: 1px solid var(--arxiv2zh-border);
@@ -180,8 +179,7 @@
   cursor: pointer;
 }
 
-.arxiv2zh-task-actions button:hover,
-.arxiv2zh-pref-actions button:hover {
+.arxiv2zh-task-actions button:hover {
   border-color: var(--arxiv2zh-accent);
 }
 
@@ -189,72 +187,4 @@
   padding: 52px 16px;
   color: var(--arxiv2zh-muted);
   text-align: center;
-}
-
-.arxiv2zh-preferences {
-  max-width: 680px;
-  color: CanvasText;
-  font: menu;
-}
-
-.arxiv2zh-preferences section {
-  padding-block: 4px 20px;
-  border-bottom: 1px solid var(--arxiv2zh-border);
-}
-
-.arxiv2zh-preferences h2 {
-  margin: 14px 0 12px;
-  font-size: 15px;
-}
-
-.arxiv2zh-preferences input[type="url"] {
-  display: block;
-  box-sizing: border-box;
-  width: min(520px, 100%);
-  margin-top: 6px;
-}
-
-.arxiv2zh-pref-note {
-  max-width: 580px;
-  margin: 6px 0 0;
-  color: var(--arxiv2zh-muted);
-  line-height: 1.45;
-}
-
-.arxiv2zh-pref-check,
-.arxiv2zh-pref-field-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-}
-
-.arxiv2zh-pref-field-row {
-  justify-content: space-between;
-  max-width: 420px;
-}
-
-.arxiv2zh-pref-field-row input {
-  width: 88px;
-}
-
-.arxiv2zh-pref-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.arxiv2zh-account-status {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 20px;
-  margin: 14px 0;
-  line-height: 1.45;
-}
-.arxiv2zh-account-status dt {
-  font-weight: 600;
-}
-.arxiv2zh-account-status dd {
-  margin: 0;
-  overflow-wrap: anywhere;
 }

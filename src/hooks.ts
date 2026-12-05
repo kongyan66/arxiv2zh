@@ -17,6 +17,7 @@ async function onStartup(): Promise<void> {
     id: `${config.addonRef}-preferences`,
     src: rootURI + "content/preferences.xhtml",
     label: config.addonName,
+    stylesheets: [rootURI + "content/preferences.css"],
     image: `chrome://${config.addonRef}/content/icons/arxiv2zh.svg`,
   });
 

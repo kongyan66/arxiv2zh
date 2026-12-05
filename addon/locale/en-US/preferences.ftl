@@ -6,7 +6,7 @@ arxiv2zh-pref-open-after-single = Open the PDF after a single translation comple
 arxiv2zh-pref-poll-interval = Status polling interval (seconds)
 arxiv2zh-pref-history-retention = Keep task history (days)
 arxiv2zh-pref-account-heading = hjfy.top Account
-arxiv2zh-pref-account-note = Sign-in happens on the first-party hjfy.top page. Zotero retains cookies in this profile; arxiv2zh never stores passwords.
+arxiv2zh-pref-account-note = Sign in on hjfy.top. Zotero retains the session in this profile; the plugin never stores passwords.
 arxiv2zh-pref-open-account = Open Sign In / Account
 arxiv2zh-pref-clear-session = Clear Session
 

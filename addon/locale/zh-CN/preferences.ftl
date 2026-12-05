@@ -6,7 +6,7 @@ arxiv2zh-pref-open-after-single = 单篇翻译完成后自动打开 PDF
 arxiv2zh-pref-poll-interval = 状态轮询间隔（秒）
 arxiv2zh-pref-history-retention = 任务历史保留（天）
 arxiv2zh-pref-account-heading = hjfy.top 账户
-arxiv2zh-pref-account-note = 登录在 hjfy.top 第一方页面中完成。Zotero 会在当前配置中保留 Cookie；arxiv2zh 不保存密码。
+arxiv2zh-pref-account-note = 在 hjfy.top 官网登录，登录状态保存在当前 Zotero 配置中。插件不保存密码。
 arxiv2zh-pref-open-account = 打开登录 / 账户
 arxiv2zh-pref-clear-session = 清除登录状态
 

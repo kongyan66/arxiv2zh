@@ -105,6 +105,98 @@ describe("arxiv2zh integration", function () {
     }
   });
 
+  it("loads the registered preference stylesheet and aligns both account columns", async function () {
+    const win = Zotero.Utilities.Internal.openPreferences(
+      `${config.addonRef}-preferences`,
+    );
+    assert.exists(win);
+    try {
+      const deadline = Date.now() + 15_000;
+      let root: Element | null = null;
+      while (Date.now() < deadline) {
+        root = win!.document.getElementById("arxiv2zh-preferences");
+        const layout = root?.querySelector(".arxiv2zh-account-status");
+        if (
+          layout &&
+          win!.getComputedStyle(layout).display === "grid" &&
+          layout.getBoundingClientRect().width > 0
+        )
+          break;
+        await Zotero.Promise.delay(50);
+      }
+      assert.exists(root);
+      const layout = root!.querySelector(".arxiv2zh-account-status")!;
+      assert.equal(
+        win!.getComputedStyle(layout).display,
+        "grid",
+        "preference stylesheet must load in the actual preferences window",
+      );
+      const labels = Array.from(layout.querySelectorAll("dt"));
+      const values = Array.from(layout.querySelectorAll("dd"));
+      assert.lengthOf(labels, 2);
+      assert.lengthOf(values, 2);
+      const labelRects = labels.map((element) =>
+        element.getBoundingClientRect(),
+      );
+      const valueRects = values.map((element) =>
+        element.getBoundingClientRect(),
+      );
+      assert.isAbove(valueRects[0].width, 0);
+      assert.closeTo(labelRects[0].left, labelRects[1].left, 1);
+      assert.closeTo(valueRects[0].left, valueRects[1].left, 1);
+      assert.isAbove(valueRects[0].left, labelRects[0].right);
+      for (const value of values)
+        assert.equal(win!.getComputedStyle(value).marginInlineStart, "0px");
+      const buttons = Array.from(
+        root!.querySelectorAll(".arxiv2zh-pref-actions button"),
+      );
+      const heights = buttons.map(
+        (button) => button.getBoundingClientRect().height,
+      );
+      assert.closeTo(heights[0], heights[1], 1);
+      assert.closeTo(heights[1], heights[2], 1);
+      // Capture the real preference renderer with example values for visual QA.
+      // Do not query or expose the user's production account in test artifacts.
+      try {
+        for (const [element, text] of [
+          [values[0], "463 积分"],
+          [values[1], "未开通"],
+        ] as const) {
+          element.removeAttribute("data-l10n-id");
+          element.removeAttribute("data-l10n-args");
+          element.textContent = text;
+        }
+        const section = layout.closest("section")!;
+        section.scrollIntoView({ block: "start" });
+        await Zotero.Promise.delay(80);
+        const rect = section.getBoundingClientRect();
+        const { capture } = ChromeUtils.importESModule(
+          "chrome://remote/content/shared/Capture.sys.mjs",
+        );
+        const canvas = await capture.canvas(
+          win,
+          win!.browsingContext,
+          Math.max(0, rect.x - 8),
+          Math.max(0, rect.y - 8),
+          rect.width + 16,
+          rect.height + 16,
+        );
+        const binary = atob(canvas.toDataURL("image/png").split(",")[1]);
+        await IOUtils.write(
+          PathUtils.join(
+            Zotero.DataDirectory.dir,
+            "arxiv2zh-preferences-preview.png",
+          ),
+          Uint8Array.from(binary, (character) => character.charCodeAt(0)),
+        );
+      } catch (error) {
+        Zotero.debug(`Preference preview unavailable: ${String(error)}`);
+      }
+    } finally {
+      win?.close();
+    }
+  });
+
   it("opens hjfy.top in a persistent profile browser", async function () {
     const instance = Zotero[config.addonInstance] as unknown as TestAddon;
     const viewer = instance.data.taskManager.openAccount();
